@@ -1,0 +1,59 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+#=================================================
+# DOWNLOAD, CHECK AND UNPACK SOURCE
+#=================================================
+ynh_script_progression "Setting up source files..."
+
+_solidping_setup_binary
+
+#=================================================
+# APP INITIAL CONFIGURATION
+#=================================================
+ynh_script_progression "Adding $app's configuration files..."
+
+# The admin account is seeded on the first start from these two variables.
+# SolidPing asks for a new password at the first login, after which the
+# password below is never read again.
+mkdir -p "$data_dir/files"
+escaped_password=$(printf '%s' "$password" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+cat > "$data_dir/config.env" <<ENV
+SP_ADMIN_EMAIL="$admin_email"
+SP_ADMIN_PASSWORD="$escaped_password"
+ENV
+chmod 600 "$data_dir/config.env"
+chmod 750 "$data_dir"
+chown -R "$app:$app" "$data_dir"
+
+#=================================================
+# SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Adding system configurations related to $app..."
+
+ynh_config_add_nginx
+
+ynh_config_add_systemd
+
+yunohost service add "$app" --description="SolidPing uptime monitoring" --log="/var/log/$app/$app.log"
+
+ynh_config_add_logrotate
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="start" --log_path="/var/log/$app/$app.log" --wait_until="SolidPing is ready"
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+
+ynh_script_progression "Installation of $app completed"

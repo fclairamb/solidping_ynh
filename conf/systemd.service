@@ -1,0 +1,52 @@
+[Unit]
+Description=SolidPing uptime monitoring
+Documentation=https://solidping.io/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__APP__
+Group=__APP__
+WorkingDirectory=__DATA_DIR__
+Environment=HOME=__DATA_DIR__
+Environment=SP_SERVER_LISTEN=127.0.0.1:__PORT__
+Environment=SP_BASE_URL=https://__DOMAIN__
+Environment=SP_DB_TYPE=sqlite
+Environment=SP_DB_DIR=__DATA_DIR__
+Environment=SP_FILESTORAGE_LOCAL_ROOT=__DATA_DIR__/files
+# Admin email and first password, written at install time.
+EnvironmentFile=-__DATA_DIR__/config.env
+ExecStart=__INSTALL_DIR__/solidping serve
+StandardOutput=append:/var/log/__APP__/__APP__.log
+StandardError=inherit
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+# ICMP (ping, traceroute) checks need raw sockets.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+
+# Sandboxing options to harden security
+# Details for these options: https://www.freedesktop.org/software/systemd/man/systemd.exec.html
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+DevicePolicy=closed
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@clock @debug @module @mount @obsolete @reboot @setuid @swap @cpu-emulation @privileged
+
+[Install]
+WantedBy=multi-user.target

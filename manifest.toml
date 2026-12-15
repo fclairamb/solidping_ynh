@@ -1,0 +1,89 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "solidping"
+name = "SolidPing"
+description.en = "Uptime monitoring with alerting, incidents and public status pages"
+description.fr = "Supervision de disponibilité avec alertes, incidents et pages de statut publiques"
+
+version = "0.69.2~ynh1"
+
+maintainers = ["fclairamb"]
+
+[upstream]
+license = "AGPL-3.0-only"
+website = "https://www.solidping.io"
+demo = "https://solidping.io/demo"
+admindoc = "https://solidping.io/docs"
+code = "https://github.com/fclairamb/solidping"
+
+[integration]
+yunohost = ">= 12.1.17"
+helpers_version = "2.1"
+architectures = ["amd64", "arm64"]
+multi_instance = false
+
+ldap = false
+sso = false
+
+disk = "300M"
+ram.build = "50M"
+ram.runtime = "150M"
+
+[install]
+
+    [install.domain]
+    # SolidPing serves its dashboard, status pages and API at fixed prefixes,
+    # so it needs a domain of its own (no path question).
+    type = "domain"
+
+    [install.init_main_permission]
+    # Public status pages must stay reachable without a YunoHost account.
+    type = "group"
+    default = "visitors"
+
+    [install.admin_email]
+    ask.en = "Email of the SolidPing admin account"
+    ask.fr = "Adresse e-mail du compte administrateur de SolidPing"
+    help.en = "SolidPing has its own accounts. This one is created on the first start."
+    help.fr = "SolidPing a ses propres comptes. Celui-ci est créé au premier démarrage."
+    type = "email"
+    example = "admin@example.com"
+
+    [install.password]
+    help.en = "First password of the admin account. SolidPing asks you to change it at the first login."
+    help.fr = "Premier mot de passe du compte administrateur. SolidPing vous demande de le changer à la première connexion."
+    type = "password"
+
+[resources]
+
+    [resources.sources.main]
+    amd64.url = "https://github.com/fclairamb/solidping/releases/download/v0.69.2/solidping-linux-amd64.gz"
+    amd64.sha256 = "1ae82e96773624ce62af08b220c91f477adf2e00e83a206836cb5df38c68e61b"
+    arm64.url = "https://github.com/fclairamb/solidping/releases/download/v0.69.2/solidping-linux-arm64.gz"
+    arm64.sha256 = "64e479614f92f9a18356c4e2f5fc30a740e79a11ab09f057a1626eb0239af2af"
+    # The release asset is a gzipped binary, not an archive: it is unpacked
+    # in _common.sh.
+    format = "whatever"
+    extract = false
+    rename = "solidping.gz"
+
+    autoupdate.strategy = "latest_github_release"
+    autoupdate.asset.amd64 = "^solidping-linux-amd64.gz$"
+    autoupdate.asset.arm64 = "^solidping-linux-arm64.gz$"
+
+    [resources.system_user]
+
+    [resources.install_dir]
+
+    [resources.data_dir]
+
+    [resources.permissions]
+    main.url = "/"
+    main.show_tile = true
+    # SolidPing uses Bearer tokens: SSOwat must not add its own header.
+    main.auth_header = false
+
+    [resources.ports]
+    main.default = 4000
